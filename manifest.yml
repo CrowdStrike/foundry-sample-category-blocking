@@ -222,4 +222,6 @@ lookup_files: []
 docs:
     path: app_docs
     entrypoint: README.md
+    links:
+        - category-blocking-policy.png
 

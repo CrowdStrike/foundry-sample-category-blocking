@@ -13,6 +13,10 @@ The Category Blocking app allows you to:
 - Import URL categories from CSV files
 - Generate analytics on domain blocking patterns
 
+The Category Blocking Policy page builds a blocking rule from the categories you choose:
+
+[![The Category Blocking Policy page, with fields for the policy name, host group, platform, categories to block, and excluded domains](app_docs/category-blocking-policy.png)](app_docs/category-blocking-policy.png)
+
 ## Prerequisites
 
 * Python 3.14+ (needed if modifying the app's functions). See [Python For Beginners](https://www.python.org/about/gettingstarted/) for installation instructions.
