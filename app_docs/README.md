@@ -48,6 +48,8 @@ After installing the app, follow these steps to get started:
    - Click "Preview Domains" to see what will be blocked
    - Click "Create blocking rule" to deploy the rule
 
+   ![The Category Blocking Policy page, with fields for the policy name, host group, platform, categories to block, and excluded domains](category-blocking-policy.png)
+
 3. **Viewing Analytics**
    - Navigate to the **Domain Analytics** page
    - View tables and statistics about blocked domains
