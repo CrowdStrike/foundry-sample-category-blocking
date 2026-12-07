@@ -434,7 +434,7 @@ var React$1 = /*#__PURE__*/_mergeNamespaces({
 }, [reactExports]);
 
 /**
- * react-router v7.18.2
+ * react-router v7.18.6
  *
  * Copyright (c) Remix Software Inc.
  *
@@ -687,6 +687,66 @@ function createBrowserURLImpl(windowImpl, to, isAbsolute = false) {
   }
   return new URL(href, base);
 }
+
+// lib/router/navigation.ts
+var DEFAULT_NAVIGATION_URL = new URL("http://localhost");
+function getNavigatorCurrentUrl(navigator) {
+  if (navigator.createURL) {
+    return navigator.createURL("/");
+  }
+  try {
+    return new URL(navigator.createHref("/"), DEFAULT_NAVIGATION_URL);
+  } catch {
+    return DEFAULT_NAVIGATION_URL;
+  }
+}
+function isSameOrigin(a, b) {
+  return a.origin === b.origin && (a.origin !== "null" || a.protocol === b.protocol && a.host === b.host);
+}
+function isExplicitUrl(destination, target) {
+  if (destination.startsWith("//")) {
+    return true;
+  }
+  let protocol = target.protocol.toLowerCase();
+  if (!destination.toLowerCase().startsWith(protocol)) {
+    return false;
+  }
+  return target.host === "" || destination.slice(protocol.length).startsWith("//");
+}
+function validateDocumentNavigationTarget(destination) {
+  let normalized = destination.replace(/[\t\n\r]/g, "");
+  let start = 0;
+  while (normalized.charCodeAt(start) <= 32) start++;
+  normalized = normalized.slice(start);
+  if (!ABSOLUTE_URL_REGEX.test(normalized)) return;
+  let target;
+  try {
+    target = new URL(destination, DEFAULT_NAVIGATION_URL);
+  } catch {
+    return;
+  }
+  if (!isExplicitUrl(destination, target)) {
+    throw new Error("External navigation is not allowed");
+  }
+}
+function validateNavigationTarget(original, resolved, currentUrl, externalPolicy) {
+  let originalUrl = null;
+  try {
+    originalUrl = original == null ? null : new URL(original, currentUrl);
+  } catch {}
+  let resolvedUrl = new URL(resolved, currentUrl);
+  let originalIsExternal = originalUrl != null && !isSameOrigin(originalUrl, currentUrl);
+  let resolvedIsExternal = !isSameOrigin(resolvedUrl, currentUrl);
+  if (externalPolicy === "reject") {
+    if (originalIsExternal || resolvedIsExternal) {
+      throw new Error("External navigation is not allowed");
+    }
+  } else if (resolvedIsExternal) {
+    if (originalUrl == null || !isExplicitUrl(original, originalUrl) || !isSameOrigin(originalUrl, resolvedUrl)) {
+      throw new Error("External navigation is not allowed");
+    }
+  }
+}
 function matchRoutes(routes, locationArg, basename = "/") {
   return matchRoutesImpl(routes, locationArg, basename, false);
 }
@@ -869,7 +929,7 @@ function matchPathImpl(pattern, pathname, matcher, compiledParams) {
   let match = pathname.match(matcher);
   if (!match) return null;
   let matchedPathname = match[0];
-  let pathnameBase = matchedPathname.replace(/(.)\/+$/, "$1");
+  let pathnameBase = removeTrailingSlash(matchedPathname, 1);
   let captureGroups = match.slice(1);
   let params = compiledParams.reduce((memo2, {
     paramName,
@@ -877,7 +937,7 @@ function matchPathImpl(pattern, pathname, matcher, compiledParams) {
   }, index) => {
     if (paramName === "*") {
       let splatValue = captureGroups[index] || "";
-      pathnameBase = matchedPathname.slice(0, matchedPathname.length - splatValue.length).replace(/(.)\/+$/, "$1");
+      pathnameBase = removeTrailingSlash(matchedPathname.slice(0, matchedPathname.length - splatValue.length), 1);
     }
     const value = captureGroups[index];
     if (isOptional && !value) {
@@ -953,7 +1013,7 @@ function resolvePath(to, fromPathname = "/") {
   let pathname;
   if (toPathname) {
     toPathname = removeDoubleSlashes(toPathname);
-    if (toPathname.startsWith("/")) {
+    if (toPathname.startsWith("/") || toPathname.startsWith("\\")) {
       pathname = resolvePathname(toPathname.substring(1), "/");
     } else {
       pathname = resolvePathname(toPathname, fromPathname);
@@ -1028,7 +1088,13 @@ function resolveTo(toArg, routePathnames, locationPathname, isPathRelative = fal
 }
 var removeDoubleSlashes = path => path.replace(/[\\/]{2,}/g, "/");
 var joinPaths = paths => removeDoubleSlashes(paths.join("/"));
-var removeTrailingSlash = path => path.replace(/\/+$/, "");
+function removeTrailingSlash(path, minLength = 0) {
+  let end = path.length;
+  while (end > minLength && path.charCodeAt(end - 1) === 47) {
+    end--;
+  }
+  return end === path.length ? path : path.slice(0, end);
+}
 var normalizePathname = pathname => removeTrailingSlash(pathname).replace(/^\/*/, "/");
 var normalizeSearch = search => !search || search === "?" ? "" : search.startsWith("?") ? search : "?" + search;
 var normalizeHash = hash => !hash || hash === "#" ? "" : hash.startsWith("#") ? hash : "#" + hash;
@@ -1232,6 +1298,7 @@ function useNavigateUnstable() {
     if (dataRouterContext == null && basename !== "/") {
       path.pathname = path.pathname === "/" ? basename : joinPaths([basename, path.pathname]);
     }
+    validateNavigationTarget(typeof to === "string" ? to : createPath(to), navigator.createHref(path), getNavigatorCurrentUrl(navigator), "reject");
     (!!options.replace ? navigator.replace : navigator.push)(path, options.state, options);
   }, [basename, navigator, routePathnamesJson, locationPathname, dataRouterContext]);
   return navigate;
@@ -1398,7 +1465,8 @@ function RSCErrorHandler({
   error
 }) {
   let {
-    basename
+    basename,
+    navigator
   } = reactExports.useContext(NavigationContext);
   if (typeof error === "object" && error && "digest" in error && typeof error.digest === "string") {
     let redirect2 = decodeRedirectErrorDigest(error.digest);
@@ -1407,6 +1475,7 @@ function RSCErrorHandler({
       if (existingRedirect) throw existingRedirect;
       let parsed = parseToInfo(redirect2.location, basename);
       let target = parsed.absoluteURL || parsed.to;
+      validateNavigationTarget(redirect2.location, target, getNavigatorCurrentUrl(navigator), "allow-explicit");
       if (hasInvalidProtocol(target)) {
         throw new Error("Invalid redirect location");
       }
@@ -2182,7 +2251,7 @@ try {
   if (isBrowser2) {
     window.__reactRouterVersion =
     // @ts-expect-error
-    "7.18.2";
+    "7.18.6";
   }
 } catch (e) {}
 function HashRouter({
@@ -2275,13 +2344,15 @@ var Link$1 = /*#__PURE__*/reactExports.forwardRef(function LinkWithRef({
     }
   }
   let isSpaLink = !(parsed.isExternal || reloadDocument);
+  let renderedHref = (isSpaLink ? maskedHref : void 0) || parsed.absoluteURL || href;
+  validateDocumentNavigationTarget(renderedHref);
   let link =
   // eslint-disable-next-line jsx-a11y/anchor-has-content
   /* @__PURE__ */
   reactExports.createElement("a", {
     ...rest,
     ...prefetchHandlers,
-    href: (isSpaLink ? maskedHref : void 0) || parsed.absoluteURL || href,
+    href: renderedHref,
     onClick: isSpaLink ? handleClick : onClick,
     ref: mergeRefs(forwardedRef, prefetchRef),
     target,
@@ -2538,7 +2609,9 @@ function useFormAction(action, {
   if (basename !== "/") {
     path.pathname = path.pathname === "/" ? basename : joinPaths([basename, path.pathname]);
   }
-  return createPath(path);
+  let formAction = createPath(path);
+  validateDocumentNavigationTarget(formAction);
+  return formAction;
 }
 function useViewTransitionState(to, {
   relative
