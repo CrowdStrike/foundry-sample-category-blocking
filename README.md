@@ -90,7 +90,7 @@ This app requires the following API scopes:
 - devices:read
 - devices:write
 
-## About this app
+## About this sample app
 
 This application demonstrates advanced usage of Functions, Collections and UI Experience in Falcon Foundry, implementing several key capabilities for URL filtering and firewall management:
 

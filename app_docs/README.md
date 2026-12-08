@@ -26,6 +26,13 @@ This sample is designed to show how to use URL Filtering in Falcon Foundry. It c
    - **Domain Analytics**: Visualization of domain data
    - **Firewall Rules**: Management of firewall blocking rules
 
+## Prerequisites
+
+- **Falcon Foundry, Falcon Insight, Falcon Next-Gen SIEM, or Charlotte Agentic SOAR.** Any one of these [lets you install Falcon Foundry apps](https://docs.crowdstrike.com/access?ft:originId=y3b1305d). The base [execution entitlement tier](https://docs.crowdstrike.com/access?ft:originId=oe5fed33) includes 10,000 action executions a month.
+- **Falcon Firewall Management.** The app creates and manages firewall policies and rule groups, and the Domain Analytics page reads firewall events.
+- **Scopes.** The app asks for `firewall-management:read` and `firewall-management:write` to create, update, enable, and delete its firewall policies and rule groups and to read firewall events, and `host-group:read` and `host-group:write` to list the host groups you can assign a policy to. It also requests **Hosts: read, write**.
+- **Roles.** Installing needs App User, App Developer, or Falcon Administrator. The app defines no roles of its own, so anyone in the CID can use it once it's installed.
+
 ## Application Setup
 
 A fresh install has no categories. Go to the Custom Categories page and import a CSV file (`category,url`; the `url` column holds one domain or a `;`-separated list), or add categories manually.
