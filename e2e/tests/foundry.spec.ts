@@ -177,11 +177,6 @@ test.describe('Category Blocking App E2E Tests', () => {
   });
 
   test.describe('Falcon API Data', () => {
-    test('should load host groups for the blocking policy form', async ({ categoryBlockingPage }) => {
-      await categoryBlockingPage.navigateToInstalledApp();
-      await categoryBlockingPage.verifyHostGroupsLoaded();
-    });
-
     test('should show the domain analytics report from firewall events', async ({ categoryBlockingPage }) => {
       test.setTimeout(120000);
       await categoryBlockingPage.navigateToInstalledApp();

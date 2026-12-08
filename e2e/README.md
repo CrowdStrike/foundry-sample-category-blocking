@@ -3,7 +3,6 @@
 ## What is Tested
 
 - The app page opens and its four tabs render and switch
-- The blocking policy form loads the CID's host groups without an error
 - The Domain Analytics tab renders its report from the CID's firewall events (an empty report is fine)
 - A custom category can be created in the app's collection
 
