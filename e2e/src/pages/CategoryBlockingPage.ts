@@ -225,6 +225,42 @@ export class CategoryBlockingPage extends BasePage {
   }
 
   /**
+   * Verify the policy form loaded the CID's host groups.
+   * The urlblock function lists them with the Host Group API, and a failure shows a "Failed to load data" alert.
+   */
+  async verifyHostGroupsLoaded(): Promise<void> {
+    return this.withTiming(
+      async () => {
+        const iframe = this.page.frameLocator('iframe[name="portal"]');
+
+        await expect(iframe.getByText('Host group', { exact: true })).toBeVisible({ timeout: 30000 });
+        await expect(iframe.locator('sl-alert[variant="danger"]')).toHaveCount(0);
+
+        this.logger.success('Host groups loaded without an error');
+      },
+      'Verify host groups loaded'
+    );
+  }
+
+  /**
+   * Open the Domain Analytics tab and wait for the report.
+   * The domain-analytics function reads firewall events, and a failure shows an error alert instead of the report.
+   */
+  async verifyDomainAnalyticsLoads(): Promise<void> {
+    return this.withTiming(
+      async () => {
+        const iframe = this.page.frameLocator('iframe[name="portal"]');
+
+        await iframe.locator('sl-tab:has-text("Domain Analytics") a').first().click();
+        await expect(iframe.getByRole('heading', { name: 'Domain access analysis' })).toBeVisible({ timeout: 60000 });
+
+        this.logger.success('Domain analytics report rendered from firewall events');
+      },
+      'Verify domain analytics loads'
+    );
+  }
+
+  /**
    * Create a custom category via the Custom Categories tab form.
    * Exercises the manage_category function (CustomStorage write to domain collection).
    */
