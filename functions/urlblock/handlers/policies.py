@@ -46,6 +46,8 @@ def on_create(_: Request, __: dict, logger: Logger) -> Response:
             return Response(code=response.get("status_code", 500), body={"error": f"Failed to retrieve host groups: {err}"})
 
         groups = response["body"]["resources"]
+        if not groups:
+            return Response(code=200, body={"host_groups": []})
         groups_details = hostgroup.get_host_groups(ids=groups)
         ok, err = _validate_falcon_response(groups_details, "get_host_groups", logger)
         if not ok:
