@@ -225,6 +225,24 @@ export class CategoryBlockingPage extends BasePage {
   }
 
   /**
+   * Open the Domain Analytics tab and wait for the report.
+   * The domain-analytics function reads firewall events, and a failure shows an error alert instead of the report.
+   */
+  async verifyDomainAnalyticsLoads(): Promise<void> {
+    return this.withTiming(
+      async () => {
+        const iframe = this.page.frameLocator('iframe[name="portal"]');
+
+        await iframe.locator('sl-tab:has-text("Domain Analytics") a').first().click();
+        await expect(iframe.getByRole('heading', { name: 'Domain access analysis' })).toBeVisible({ timeout: 60000 });
+
+        this.logger.success('Domain analytics report rendered from firewall events');
+      },
+      'Verify domain analytics loads'
+    );
+  }
+
+  /**
    * Create a custom category via the Custom Categories tab form.
    * Exercises the manage_category function (CustomStorage write to domain collection).
    */
