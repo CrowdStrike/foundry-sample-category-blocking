@@ -278,6 +278,30 @@ class ImportCsvTestCase(HandlerTestCase):
 # Simulator
 # ---------------------------------------------------------------------------
 
+class HostGroupsTestCase(unittest.TestCase):
+    def setUp(self):
+        self.client = MagicMock()
+        p = patch.object(policies, "get_client", return_value=self.client)
+        p.start()
+        self.addCleanup(p.stop)
+
+    def test_no_host_groups_returns_empty_list_without_lookup(self):
+        self.client.query_host_groups.return_value = falcon_response(resources=[])
+        resp = policies.on_create(req(), {}, MagicMock())
+        self.assertEqual(resp.code, 200)
+        self.assertEqual(resp.body, {"host_groups": []})
+        self.client.get_host_groups.assert_not_called()
+
+    def test_returns_host_group_ids_and_names(self):
+        self.client.query_host_groups.return_value = falcon_response(resources=["g1"])
+        self.client.get_host_groups.return_value = falcon_response(
+            resources=[{"id": "g1", "name": "Servers", "description": "ignored"}])
+        resp = policies.on_create(req(), {}, MagicMock())
+        self.assertEqual(resp.code, 200)
+        self.assertEqual(resp.body, {"host_groups": [{"id": "g1", "name": "Servers"}]})
+        self.client.get_host_groups.assert_called_once_with(ids=["g1"])
+
+
 class SimulatePolicyTestCase(HandlerTestCase):
     module = policies
     data = {DOMAIN: {
